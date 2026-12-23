@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+runs/
+cache/*
+!cache/osm_li.json
+!cache/osm_src.json
