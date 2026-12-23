@@ -4,3 +4,6 @@ runs/
 cache/*
 !cache/osm_li.json
 !cache/osm_src.json
+fonts/*
+!fonts/Jost.ttf
+!fonts/OFL.txt

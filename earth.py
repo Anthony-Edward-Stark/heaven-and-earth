@@ -65,15 +65,14 @@ def globe(col, gx, gy, val, sea, lit, W, H, R, k, cx, cy, s0, c0, lon0, x0, y0, 
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); V = lambda *c: np.array(c, np.float32)
 class Land:
     def __init__(s, W=1920, H=804, S=2, lon=104.5, top=57.5):
-        s.W, s.H, s.S = W, H, S; s.lon, s.top = lon, top; a, s.x0, s.y0 = mosaic(); s.sea = gaussian_filter((a <= 0).astype(np.float32), .7); h = np.maximum(a, 0); s.h = h; s.riv = rivers(); s.lit, s.lx, s.ly = night()
+        s.W, s.H, s.S = W, H, S; s.lon, s.top = lon, top; a, s.x0, s.y0 = mosaic(); s.lit, s.lx, s.ly = night(); s.sea = gaussian_filter((a <= 0).astype(np.float32), .7); h = np.maximum(a, 0); s.h = h; s.riv = rivers()
         la = np.linspace(0, 1, h.shape[0], dtype=np.float32)[:, None]; n = 256 * 2 ** Z; Y = (np.arange(h.shape[0]) + s.y0); s.lat = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * Y / n)))).astype(np.float32); s.lonx = ((np.arange(h.shape[1]) + s.x0) / n * 360 - 180).astype(np.float32); k = 1 / np.cos(np.radians(s.lat))[:, None].astype(np.float32); f = gaussian_filter(h, .8); gy, gx = np.gradient(f); s.gx, s.gy = gx * k, gy * k; del gx, gy; b = gaussian_filter(h, 9); s.val = np.clip((b - f) / 420, -1, 1).astype(np.float32); s.col = s.paint(h)
     def paint(s, h):
-        LA, LO = s.lat[:, None], s.lonx[None]; n = fbm(*h.shape, 260, 3, 5) - .5; n2 = fbm(*h.shape, 40, 9, 4) - .5; d = ((LO - 98.5) * (50.2 - 25.0) - (LA - 25.0) * (127.5 - 98.5)) / math.hypot(29.0, 25.2); wet = sm(-3.5, 5.0, d + n * 5 + n2 * 1.6); wet = np.maximum(wet, sm(-1.8, 1.8, 28.6 - .12 * (LO - 78) - LA + n * 3) * (1 - sm(2200, 3800, h))).astype(np.float32); e = h + n * 500 + n2 * 160      # 干湿以瑷珲—腾冲一线分开
-        G = lambda *st: np.stack([np.interp(e, [q[0] for q in st], [q[1][k] for q in st]).astype(np.float32) for k in range(3)], -1)
-        w = G((0, (.10, .42, .20)), (180, (.050, .34, .17)), (700, (.018, .245, .16)), (1500, (.010, .19, .22)), (2600, (.016, .13, .33)), (3800, (.06, .14, .40)), (4800, (.34, .42, .62)), (5600, (.90, .93, .98)))
-        r = G((0, (.86, .48, .13)), (900, (.84, .42, .10)), (1400, (.74, .30, .070)), (2200, (.56, .185, .060)), (3200, (.36, .13, .13)), (4200, (.20, .14, .36)), (4900, (.34, .36, .60)), (5700, (.92, .94, .98))); r *= (1 - wet[..., None]); w *= wet[..., None]; r += w; c = r; del w
-        loess = np.exp(-((LO - 109.5) / 5.5) ** 2 - ((LA - 36.6) / 2.6) ** 2) * .85; c = c * (1 - loess[..., None]) + V(.80, .36, .075) * loess[..., None]; tar = np.exp(-(((LO - 83) / 6.8) ** 2 + ((LA - 39.2) / 2.3) ** 2) ** 1.6) * (1 - sm(1300, 1900, h)); c = c * (1 - tar[..., None] * .9) + V(1.0, .60, .18) * tar[..., None] * .9
-        c *= (1 + n2 * .35)[..., None]; q = s.sea[..., None]; sh = gaussian_filter(1 - s.sea, 16)[..., None]; S_ = V(.004, .060, .155) * (1 - np.clip(sh * 1.9, 0, 1)) + V(.030, .30, .36) * np.clip(sh * 1.9, 0, 1); return (c * (1 - q) + S_ * q).astype(np.float32)
+        """白天的颜色：NASA 蓝色弹珠真彩色影像（2004），提一点反差和饱和；海面压成深蓝"""
+        im = Image.open(HERE / "cache" / "bluemarble7.jpg").convert("RGB"); im = np.asarray(im.resize((im.width // 2, im.height // 2), Image.BOX)); y0, x0 = int(s.y0 - s.ly / 2), int(s.x0 - s.lx / 2); im = im[y0:y0 + h.shape[0], x0:x0 + h.shape[1]]; im = np.pad(im, ((0, h.shape[0] - im.shape[0]), (0, h.shape[1] - im.shape[1]), (0, 0)), mode="edge")
+        o = np.empty(h.shape + (3,), np.float32); g = (np.arange(256, dtype=np.float32) / 255) ** 2.1
+        for k in range(3): o[..., k] = g[im[..., k]]
+        del im; m = o.mean(-1, keepdims=True); o = np.maximum(m + (o - m) * 1.42, 0); o *= np.array((1.95, 2.05, 1.75), np.float32); q = s.sea[..., None]; near = gaussian_filter(1 - s.sea, 14)[..., None]; sea = o * .55 + V(.004, .034, .085) + V(.004, .085, .100) * np.clip(near * 1.7, 0, 1); return (o * (1 - q) + sea * q).astype(np.float32)
     def xy(s, lon, lat, R, cx, cy, s0, c0): a, b = np.radians(lat), np.radians(lon - s.lon); x = np.cos(a) * np.sin(b); y = np.sin(a) * c0 - np.cos(a) * np.cos(b) * s0; z = np.sin(a) * s0 + np.cos(a) * np.cos(b) * c0; return cx + x * R, cy - y * R, z
     def frame(s, prog=0.0, day=0.0, turn=0.0, lights=1.0, stars=1.0):
         """prog 江河走到哪；day 0 夜里 → 1 天亮；turn 地球转过的角度；lights 灯火亮度"""

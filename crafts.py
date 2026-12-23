@@ -29,11 +29,12 @@ def jade():
         y = 156 + j * sp * .866
         for i in range(int(TW / sp) + 2):
             x = i * sp + (j % 2) * sp / 2; d.ellipse(q([(x - 15, y - 15), (x + 15, y + 15)]), fill=255); t = np.linspace(0, 1, 9); P = [(x + 15 * math.cos(-.6 + 2.0 * k) * (1 + .8 * k), y + 15 * math.sin(-.6 + 2.0 * k) * (1 + .8 * k)) for k in t]; d.line(q(P), fill=215, width=int(8 * Q), joint="curve")
-    p = tonp(m); dome = gaussian_filter(p, 7) * 11; g = np.zeros((HH, 1), np.float32)
+    p = tonp(m); dome = gaussian_filter(p, 5.5) * 7.5; g = np.zeros((HH, 1), np.float32)
     for y, w, a in ((92, 6, -7), (108, 4, -5), (590, 6, -7), (606, 4, -5)): g += a * np.exp(-((YY - y) / w) ** 2)
     for y in (100, 598): g += 3.5 * np.exp(-((YY - y) / 3) ** 2)
     n = fbm(HH, WW, 420, 5, 5); n2 = fbm(HH, WW, 150, 8, 5, 2.2); fl = np.clip((fbm(HH, WW, 34, 9, 3) - .66) * 7, 0, 1); vein = np.exp(-(np.abs(n2 - .5) / .022) ** 2) * np.clip((n - .42) * 4, 0, 1)
     c = ramp(np.clip((n - .26) * 1.7, 0, 1), [(0, (.030, .165, .070)), (.4, (.065, .270, .125)), (.75, (.130, .375, .185)), (1, (.27, .52, .29))]); c = lerp(c, v3(.50, .70, .45), vein * .30); c = lerp(c, v3(.30, .16, .04), fl * .22 * np.clip((n2 - .4) * 3, 0, 1)); c *= (1 + .22 * gaussian_filter(p, 4))[..., None]
+    rec = np.clip(1 - gaussian_filter(p, 9) * 1.5, 0, 1); skin = np.clip((fbm(HH, WW, 360, 47, 5) - .56) * 5, 0, 1); c = lerp(c, c * v3(.62, .60, .42) + v3(.030, .022, .006), rec * .42 * (.5 + n2)); c = lerp(c, v3(.30, .135, .035) * (.6 + .8 * n2)[..., None], skin * .62); c = c * v3(1.02, .92, .86)
     em = .95 * np.exp(-YY / 60) + .20 * np.clip(n - .3, 0, 1) + .16 * gaussian_filter(p, 6); return pack(c, (dome + g + (n - .5) * 10).astype(np.float32), np.ones((HH, WW), np.float32), np.broadcast_to(em, (HH, WW)).astype(np.float32))
 # ---------------------------------------------------------------- 云锦：红地彩云
 HALF = np.r_[bez((0, -70), (26, -74), (46, -52), (38, -30)), bez((38, -30), (66, -44), (98, -14), (80, 14))[1:], bez((80, 14), (68, 34), (36, 30), (38, 10))[1:], bez((38, 10), (40, 0), (54, 0), (54, 10))[1:], bez((54, 10), (52, 18), (44, 16), (30, 4))[1:], bez((30, 4), (16, 2), (8, 16), (0, 30))[1:]]
@@ -45,6 +46,11 @@ def cloud(A, x, y, S, ang, k):
 def tail(A, P, w, k):
     P = np.asarray(P); d = np.gradient(P, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / np.maximum(np.hypot(*d.T), 1e-6)[:, None]; t = np.linspace(0, 1, len(P)); W = (np.sin(np.pi * np.clip(t * .92 + .08, 0, 1)) ** .6 * w)[:, None]
     for s, c, l in ((1, k[0], 3.0), (.55, k[1], 1.3)): A.fill(np.r_[P + n * W * s, (P - n * W * s)[::-1]], c, l)
+def drape():
+    """布从弧线上垂下来，自己堆出的褶"""
+    w = fbm(HH, WW, 620, 33, 3); x = XX + (w - .5) * 300 + YY * .10; h = np.zeros((HH, WW), np.float32)
+    for P_, a, p in ((430.0, 34, .3), (277.0, 17, 1.9), (151.0, 6, 4.0)): s_ = .5 + .5 * np.sin(x / P_ * 2 * np.pi + p + 1.2 * np.sin(YY / 330 + p)); h += a * s_ ** 1.7
+    return h * np.clip(.18 + YY / 300, 0, 1)
 def seaside(A):
     """海水江崖：平水、立水、山石"""
     five = ((1, 2, 3), (4, 5, 6), (7, 8, 3), (10, 11, 12)); w = 15.0
@@ -75,7 +81,7 @@ def yunjin():
     base = [(.44, .008, .016), (.012, .045, .26), (.045, .20, .56), (.60, .78, .92), (.006, .13, .075), (.050, .36, .17), (.66, .84, .50), (.40, .018, .13), (.86, .26, .36), (.90, .56, .15), (.46, .16, .012), (.88, .44, .055), (.98, .82, .42)]; hi = [(.60, .014, .022), (.02, .08, .38), (.10, .34, .72), (.86, .94, 1.0), (.012, .20, .11), (.12, .50, .26), (.86, .95, .74), (.58, .04, .20), (.98, .46, .50), (1.0, .74, .28), (.62, .24, .02), (1.0, .60, .11), (1.0, .93, .66)]
     c, ln, i = layers(A, base, hi, 9); n1 = fbm(HH, WW, 5, 3, 2); n2 = fbm(HH, WW, 900, 5, 3); sat = .5 + .5 * np.sin((XX * 1.0 + YY * .45) * 2 * np.pi / 3.4); th = .5 + .5 * np.sin((YY + .35 * XX) * 2 * np.pi / 3.0); gold = np.maximum(np.clip(ln * 1.35, 0, 1), (i == 9) * 1.0)
     c = c * (.80 + .16 * n1 + .16 * np.where(i == 0, sat, th))[..., None]; c = lerp(c, v3(.98, .63, .19) * (.62 + .30 * n1 + .30 * th)[..., None], gold); up = gaussian_filter((i > 0).astype(np.float32) + ln * .4, 1.6)
-    return pack(c, (up * 4.5 + np.where(i == 0, sat * .35, th * .9) + (n2 - .5) * 95).astype(np.float32), np.clip(np.where(i == 0, .42, .30) + gold * .6 * (.5 + n1), 0, 1).astype(np.float32))
+    return pack(c, (up * 4.0 + np.where(i == 0, sat * .55, th * 1.2) + (n2 - .5) * 70 + drape()).astype(np.float32), np.clip(np.where(i == 0, .42, .30) + gold * .6 * (.5 + n1), 0, 1).astype(np.float32))
 # ---------------------------------------------------------------- 油纸伞：花枝、水珠、透光
 def flower(A, x, y, S, ang, k=(1, 2)):
     for a in range(5): P = place(np.r_[bez((0, 0), (26, -10), (28, -44), (7, -46)), bez((7, -46), (0, -40), (0, -40), (-7, -46))[1:], bez((-7, -46), (-28, -44), (-26, -10), (0, 0))[1:]], x, y, ang + a * 2 * math.pi / 5, S); A.fill(P, k[0], .9, place(petal(34, 13), x, y, ang + a * 2 * math.pi / 5, S))
@@ -208,3 +214,46 @@ def _type(G, GB, noise, HH, WW, Q, P, t, r, g, b, h, gl, tilt):
 class Type:
     def __init__(s): s.G, s.GB = glyphs(); s.n = fbm(HH, WW, 5, 3, 3); s.a = [np.zeros((HH, WW), np.float32) for _ in range(5)]
     def tex(s, t): _type(s.G, s.GB, s.n, HH, WW, Q, PT, t, *s.a, .62); return dict(zip(("r", "g", "b", "h", "gl"), s.a))
+# ---------------------------------------------------------------- 窗花：雪夜的圆窗，红纸剪的喜上眉梢，屋里的灯光透出来
+def chaikin(P, n=3):
+    P = np.asarray(P, float)
+    for _ in range(n): Q_ = np.roll(P, -1, 0); P = np.stack([P * .75 + Q_ * .25, P * .25 + Q_ * .75], 1).reshape(-1, 2)
+    return P
+MAG = [(-58, 8), (-26, -12), (2, -25), (22, -40), (40, -44), (54, -36), (74, -31), (54, -27), (47, -10), (30, 12), (6, 23), (-22, 20), (-66, 25), (-112, 42), (-152, 52), (-150, 40), (-104, 24)]
+def papercut():
+    m = canvas(); d = ImageDraw.Draw(m); r = rnd(6); on = lambda P: d.polygon(q(P), fill=255); off = lambda P: d.polygon(q(P), fill=0); ring = lambda y0, y1: d.rectangle(q([(0, y0), (TW, y1)]), fill=255); dot = lambda x, y, R_, v=0: d.ellipse(q([(x - R_, y - R_), (x + R_, y + R_)]), fill=v)
+    def moon(x, y, R_, a, w=.42): t = np.linspace(-1.15, 1.15, 14); o = np.c_[R_ * np.cos(t), R_ * np.sin(t)]; i = np.c_[R_ * (1 - w) * np.cos(t) + R_ * w * .55 * np.cos(t) ** 2 * 0, R_ * np.sin(t)]; off(place(np.r_[o, np.c_[R_ * np.cos(t) * (1 - w) + 0 * t, R_ * np.sin(t) * .98][::-1]], x, y, a))
+    def teeth(P0, P1, n, h, v=0):                                                       # 锯齿纹
+        P0, P1 = np.array(P0, float), np.array(P1, float); D = (P1 - P0) / n; N = np.array([-D[1], D[0]]) / np.hypot(*D) * h
+        for i in range(n): d.polygon(q([P0 + D * (i + .12), P0 + D * (i + .88), P0 + D * (i + .5) + N]), fill=v)
+    def plum(x, y, s, a0=0.0):
+        for a in range(5): on(place(petal(40, 23, .62), x, y, a0 + a * 2 * math.pi / 5, s))
+        dot(x, y, 12 * s, 255)
+        for a in range(5): b = a0 + a * 2 * math.pi / 5; off(place(petal(15, 6.5, .5) + [0, -17], x, y, b, s)); [off(place(petal(9, 2.0, .3) + [t * 7.5, -15], x, y, b, s)) for t in (-1, 1)]
+        dot(x, y, 5.5 * s); dot(x, y, 2.4 * s, 255)
+    def bough(P, w0, w1): P = np.asarray(P); g = np.gradient(P, axis=0); n = np.c_[-g[:, 1], g[:, 0]] / np.maximum(np.hypot(*g.T), 1e-6)[:, None]; w = np.linspace(w0, w1, len(P))[:, None]; on(np.r_[P + n * w, (P - n * w)[::-1]])
+    def magpie(x, y, s, f):
+        T = lambda P: place(np.asarray(P, float), x, y, 0, s, f); on(T(chaikin(MAG))); on(T(chaikin([(-30, -6), (-4, -20), (14, -14), (-6, 4), (-44, 34), (-84, 58), (-66, 34)])))
+        off(T([(40, -37), (44, -37), (44, -33), (40, -33)])); dot(*T([(42, -35)])[0], 3.0 * s)
+        for i in range(5): u = i / 4; off(T(bez((-14 - 11 * i, -7 + 8 * i), (-30 - 11 * i, 6 + 9 * i), (-42 - 9 * i, 18 + 8 * i), (-58 - 5 * i, 31 + 6 * i), 9).tolist() + bez((-54 - 5 * i, 27 + 6 * i), (-40 - 9 * i, 13 + 8 * i), (-28 - 11 * i, 2 + 9 * i), (-14 - 11 * i, -7 + 8 * i), 9).tolist())) if i < 4 else None
+        for i in range(3): off(T([(-74 - 24 * i, 27 + 8 * i), (-92 - 24 * i, 34 + 8 * i), (-90 - 24 * i, 38 + 8 * i), (-72 - 24 * i, 30 + 8 * i)]))
+        teeth(T([(31, -23)])[0], T([(8, 0)])[0], 7, -7 * s * f); teeth(T([(24, -1)])[0], T([(-6, 14)])[0], 7, -6 * s * f); on(T([(4, 20), (8, 20), (12, 44), (6, 44)])); on(T([(-6, 20), (-2, 20), (0, 44), (-6, 44)]))
+    ring(62, 74); teeth((0, 74), (TW, 74), int(TW / 13), 11, 255); ring(112, 118); [(dot(i * 54, 99, 13.5, 255), [moon(i * 54, 99, 9, a * math.pi / 2, .5) for a in range(4)], dot(i * 54, 99, 3, 255)) for i in range(int(TW / 54) + 2)]; teeth((0, 118), (TW, 118), int(TW / 10), 8, 255)
+    ring(470, 480); teeth((0, 470), (TW, 470), int(TW / 13), -11, 255); teeth((0, 480), (TW, 480), int(TW / 10), 8, 255); PER = 640.0
+    for i in range(-1, int(TW / PER) + 2):                                             # 喜上眉梢：一对喜鹊隔花相望
+        x = i * PER + 30; B = bez((x - 320, 300), (x - 190, 470), (x - 60, 330), (x + 20, 372), 30); C = bez((x + 20, 372), (x + 110, 420), (x + 200, 330), (x + 320, 300), 30); bough(np.r_[B, C[1:]], 11, 11)
+        for P, a, b in ((bez((x - 250, 366), (x - 262, 300), (x - 300, 230), (x - 268, 126), 18), 6, 3.4), (bez((x + 250, 340), (x + 268, 280), (x + 300, 230), (x + 262, 126), 18), 6, 3.4), (bez((x, 366), (x - 6, 300), (x + 4, 220), (x, 126), 18), 6.5, 4), (bez((x - 150, 396), (x - 136, 430), (x - 150, 450), (x - 140, 474), 10), 6, 5), (bez((x + 150, 392), (x + 140, 430), (x + 150, 450), (x + 140, 474), 10), 6, 5), (bez((x, 380), (x + 10, 420), (x - 6, 450), (x, 474), 10), 6, 5), (bez((x - 318, 302), (x - 330, 380), (x - 316, 430), (x - 320, 474), 14), 6, 5)): bough(P, a, b)
+        magpie(x - 138, 290, 1.02, 1); magpie(x + 138, 290, 1.02, -1)
+        for X, Y, s, a in ((x, 236, 1.34, 0), (x - 268, 196, .92, .3), (x + 268, 196, .92, -.3), (x - 320, 306, 1.16, .2), (x - 212, 414, .80, .6), (x + 212, 404, .80, .1), (x - 74, 418, .74, .4), (x + 76, 420, .74, .9), (x - 62, 152, .60, .2), (x + 62, 152, .60, .7), (x - 176, 160, .66, .5), (x + 176, 160, .66, .1)): plum(X, Y, s, a)
+        for X, Y, R_ in ((x - 100, 146, 8), (x + 100, 146, 8), (x - 226, 260, 9), (x + 226, 260, 9), (x - 30, 306, 9), (x + 32, 308, 9)): dot(X, Y, R_, 255)
+        for a, b in (((x - 62, 152), (x - 30, 121)), ((x + 62, 152), (x + 30, 121)), ((x - 176, 160), (x - 150, 121)), ((x + 176, 160), (x + 150, 121)), ((x - 100, 146), (x - 104, 121)), ((x + 100, 146), (x + 104, 121)), ((x - 226, 260), (x - 262, 258)), ((x + 226, 260), (x + 270, 258)), ((x - 30, 306), (x, 300)), ((x + 32, 308), (x, 300))): bough([a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), b], 2.6, 2.6)
+    for i in range(-1, int(TW / 320) + 2):                                             # 牡丹
+        x = i * 320 + 190; y = 700
+        for R_, n, w in ((210, 9, 62), (150, 8, 52), (92, 6, 40)):
+            for a in range(n): b = (a - (n - 1) / 2) * 2.9 / n; on(place(petal(R_, w, .6), x, y, b, 1)); off(place(petal(R_ * .30, w * .34, .5) + [0, -R_ * .56], x, y, b, 1)); [off(place(petal(R_ * .16, 4, .3) + [t * w * .40, -R_ * .60], x, y, b, 1)) for t in (-1, 1)]
+        dot(x, y, 34, 255)
+    p = gaussian_filter(tonp(m), .8) * (YY > 58); n1 = fbm(HH, WW, 4, 3, 3); n2 = fbm(HH, WW, 60, 4, 5, 2.0); n3 = fbm(HH, WW, 460, 5, 4); fr = np.abs(fbm(HH, WW, 90, 21, 6, .8) - .5) * 2; frost = np.clip((.34 - fr) * 3.4, 0, 1) * np.clip(np.exp(-((YY - 58) / 90)) + (n3 - .42) * 2.2, 0, 1)
+    warm = ramp(np.clip(.22 + YY / 760 + (n3 - .5) * .5, 0, 1), [(0, (.34, .105, .018)), (.40, (.78, .330, .075)), (1, (1.0, .56, .20))]) * (.74 + .40 * n2)[..., None]; warm *= (.62 + .62 * np.exp(-(((XX + 130) % 320 - 160) / 120) ** 2 - ((YY - 330) / 230) ** 2))[..., None]; warm = lerp(warm, v3(.78, .80, .86), frost * .55)
+    bar = np.zeros((HH, WW), np.float32); bar = np.maximum(bar, np.clip((9 - np.abs((XX + 130) % 320 - 160)) / 1.5, 0, 1)); bar = np.maximum(bar, np.clip((8 - np.abs(YY - 492)) / 1.5, 0, 1)); bar = np.maximum(bar, np.clip((5 - np.abs((XX - 30) % 320 - 160)) / 1.5, 0, 1) * (YY > 492)); bar = gaussian_filter(bar * (YY > 50), 2.2); warm = lerp(warm, v3(.030, .014, .008), bar * .86)
+    red = v3(.60, .018, .016) * (.78 + .30 * n1 + .16 * n2)[..., None]; wood = ramp(fbm(HH, WW, 40, 9, 5, 9.0), [(0, (.040, .018, .010)), (1, (.135, .062, .032))]); snow = v3(.80, .86, .96) * (.90 + .14 * n1)[..., None]; w = np.clip((58 - YY) / 1.2, 0, 1) * np.ones((1, WW), np.float32); sn = np.clip((22 + (fbm(4, WW, 120, 14, 4)[0][None] - .5) * 20 - YY) / 2.4, 0, 1)
+    c = lerp(warm, red, p); c = lerp(c, wood, w); c = lerp(c, snow, sn); em = (1 - p) * (1 - w) * (1.36 - .8 * bar) + p * (1 - w) * (.50 + .30 * n3) * (1 - .5 * bar); hw = 13 * np.sqrt(np.clip(1 - ((YY - 36) / 23) ** 2, 0, 1)) + 5; h = np.where(w > .5, hw, p * 3.0 + (n3 - .5) * 6 + p * (n2 - .5) * 2.4 + bar * 0) + sn * 9 + n1 * .35 * p; return pack(c.astype(np.float32), gaussian_filter(h.astype(np.float32), .7), np.where(w > .5, .25, (1 - p) * .9).astype(np.float32) * (1 - sn), em.astype(np.float32) * (1 - sn))

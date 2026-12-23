@@ -22,7 +22,9 @@ def frames(n, k0=0):
         for i in range(N): yield s.frame(i, N, W, H, 2)
 def shot(n):
     """名字后面加 @90 表示前 90 帧沿用已渲好的，从第 90 帧接着渲（只有 earth 支持）"""
-    n, _, k0 = n.partition("@"); k0 = int(k0 or 0); f = D / f"{n}.mkv"; q = D / f"tmp_{n}.mkv"; p = writer(q); t0 = time.time(); k = 0
+    n, _, k0 = n.partition("@"); k0 = int(k0 or 0); f = D / f"{n}.mkv"; q = D / f"tmp_{n}.mkv";
+    if not k0 and "--force" not in sys.argv and (f.exists() or (q.exists() and time.time() - q.stat().st_mtime < 150)): print("跳过", n); return
+    p = writer(q); t0 = time.time(); k = 0
     if k0:
         r = Reader(n)
         for _ in range(k0): p.stdin.write(r.next().astype(np.uint8).tobytes()); k += 1
