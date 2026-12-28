@@ -1,6 +1,6 @@
 # 天地有大美 · Heaven and Earth
 
-一分钟短片，画面和音乐全部用代码生成。同一道弧线从头到尾不动，依次变成水墨、青花瓷、景泰蓝、翡翠手镯、故宫檐下、天坛、长城秋色、云锦、石拱古桥、油纸伞、窗花、敦煌驼队、敦煌藻井、铜活字、梯田日出和青绿山水长卷，最后变成地球的边缘：全国的灯火亮着，太阳从东边升起，江河从源头一条条亮到海。
+一支用 AI 做的测试短片，一分钟，画面和音乐全部用代码生成。同一道弧线从头到尾不动，依次变成水墨、青花瓷、景泰蓝、翡翠手镯、故宫檐下、天坛、长城秋色、云锦、石拱古桥、油纸伞、窗花、敦煌驼队、敦煌藻井、铜活字、梯田日出和青绿山水长卷，最后变成地球的边缘：全国的灯火亮着，太阳从东边升起，江河从源头一条条亮到海。
 
 字幕取自《庄子·知北游》「天地有大美而不言」：HEAVEN AND EARTH / HAVE GREAT BEAUTY / BUT DO NOT SPEAK OF IT。
 
@@ -42,7 +42,7 @@ python render.py comp
 
 ## English
 
-A one-minute film drawn entirely in code. A single arc never moves. It becomes, in turn, ink-wash mountains, blue-and-white porcelain, cloisonné, a jade bangle, the eaves of the Forbidden City, the Temple of Heaven, the Great Wall in autumn, silk brocade, an old stone arch bridge, an oil-paper umbrella, a paper-cut window, a camel caravan, a Dunhuang ceiling, bronze movable type, rice terraces at sunrise and a blue-green landscape scroll. Finally it becomes the edge of the Earth, where city lights, sunrise and rivers come from real satellite, elevation and river data. The words come from the *Zhuangzi*: "Heaven and earth have great beauty but do not speak of it." I set the subject, the brief and the edits; Claude Code designed the shots and wrote the code.
+A one-minute test film made with AI and drawn entirely in code. A single arc never moves. It becomes, in turn, ink-wash mountains, blue-and-white porcelain, cloisonné, a jade bangle, the eaves of the Forbidden City, the Temple of Heaven, the Great Wall in autumn, silk brocade, an old stone arch bridge, an oil-paper umbrella, a paper-cut window, a camel caravan, a Dunhuang ceiling, bronze movable type, rice terraces at sunrise and a blue-green landscape scroll. Finally it becomes the edge of the Earth, where city lights, sunrise and rivers come from real satellite, elevation and river data. The words come from the *Zhuangzi*: "Heaven and earth have great beauty but do not speak of it." I set the subject, the brief and the edits; Claude Code designed the shots and wrote the code.
 
 ## 许可证
 
